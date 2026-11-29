@@ -44,7 +44,7 @@ first_set = {1,2,3,4}
 second_set = {4,5,6,7}
 
 print(first_set.union(second_set))
-first_set.update(second_set)
+
 print(first_set)
 print(first_set | second_set)
 
@@ -65,7 +65,7 @@ symetric_1 = {1,2,3,4}
 symetric_2 = {1,6,7}
 print(symetric_1.symmetric_difference(symetric_2))
 print(symetric_1 ^ symetric_2)
-# symetric_1.symmetric_differencee_update(symetric_2)
+# symetric_2.symmetric_differencee_update(symetric_1)
 # print(symetric_1)
 
 
