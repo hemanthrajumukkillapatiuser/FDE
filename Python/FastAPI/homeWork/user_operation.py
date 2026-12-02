@@ -1,116 +1,99 @@
 import json
+from pathlib import Path
+from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, status
 
-app = FastAPI(title="User CRUD API")
+app = FastAPI(title="User Operations API")
+USERS_FILE = Path(__file__).resolve().parent.parent / "users.json"
 
-FILE_NAME = "users.json"
 
+def read_users() -> list[dict[str, Any]]:
+    with USERS_FILE.open(encoding="utf-8") as file:
+        users = json.load(file)
 
-# ---------- helper functions ----------
+    if not isinstance(users, list) or any(not isinstance(user, dict) for user in users):
+        raise ValueError(f"{USERS_FILE} must contain a JSON array of user objects")
+    if any(
+        not isinstance(user.get("id"), int) or isinstance(user.get("id"), bool)
+        for user in users
+    ):
+        raise ValueError(f"Every user in {USERS_FILE} must have an integer id")
 
-def read_users():
-    file = open(FILE_NAME, "r") #open file in read mode 
-    users = json.load(file)
-    file.close()
     return users
 
 
-def write_users(users):
-    file = open(FILE_NAME, "w") #open file in write mode
-    json.dump(users, file, indent=2)
-    file.close()
+def write_users(users: list[dict[str, Any]]) -> None:
+    USERS_FILE.write_text(
+        json.dumps(users, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
-def find_user(users, user_id):
+def find_user(users: list[dict[str, Any]], user_id: int) -> dict[str, Any]:
     for user in users:
         if user["id"] == user_id:
             return user
-    return None
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-def check_required_fields(data):
-    required_fields = ["name", "email"]
-    for field in required_fields:
-        if field not in data:
-            raise HTTPException(status_code=400, detail=field + " is required")
-
-
-# ---------- endpoints ----------
 
 @app.get("/users")
-def get_all_users():
-    users = read_users()
-    return users
+def get_users() -> list[dict[str, Any]]:
+    return read_users()
 
 
 @app.get("/users/{user_id}")
-def get_one_user(user_id: int):
+def get_user(user_id: int) -> dict[str, Any]:
+    return find_user(read_users(), user_id)
+
+
+@app.post("/users", status_code=status.HTTP_201_CREATED)
+def create_user(payload: dict[str, Any]) -> dict[str, Any]:
     users = read_users()
-    user = find_user(users, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user
+    user = payload.copy()
 
+    if "id" not in user:
+        user["id"] = max((existing["id"] for existing in users), default=0) + 1
+    elif not isinstance(user["id"], int) or isinstance(user["id"], bool):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="User id must be an integer",
+        )
+    elif any(existing["id"] == user["id"] for existing in users):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User id already exists",
+        )
 
-@app.post("/users", status_code=201)
-def add_user(data: dict):
-    
-    check_required_fields(data)
-    users = read_users()
-
-    if "id" in data:
-        if find_user(users, data["id"]) is not None:
-            raise HTTPException(status_code=409, detail="User id already exists")
-        new_id = data["id"]
-    else:
-        new_id = 1
-        for user in users:
-            if user["id"] >= new_id:
-                new_id = user["id"] + 1
-
-    data["id"] = new_id
-    users.append(data)
+    users.append(user)
     write_users(users)
-    return data
+    return user
 
 
 @app.put("/users/{user_id}")
-def replace_user(user_id: int, data: dict):
-    check_required_fields(data)
+def replace_user(user_id: int, payload: dict[str, Any]) -> dict[str, Any]:
     users = read_users()
     user = find_user(users, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    data["id"] = user_id
-    position = users.index(user)
-    users[position] = data
+    replacement = {**payload, "id": user_id}
+    users[users.index(user)] = replacement
     write_users(users)
-    return data
+    return replacement
 
 
 @app.patch("/users/{user_id}")
-def update_user(user_id: int, data: dict):
+def update_user(user_id: int, payload: dict[str, Any]) -> dict[str, Any]:
     users = read_users()
     user = find_user(users, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    for key in data:
-        if key != "id":
-            user[key] = data[key]
-
+    updated = {**user, **payload, "id": user_id}
+    users[users.index(user)] = updated
     write_users(users)
-    return user
+    return updated
 
 
 @app.delete("/users/{user_id}")
-def delete_user(user_id: int):
+def delete_user(user_id: int) -> dict[str, Any]:
     users = read_users()
     user = find_user(users, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-
     users.remove(user)
     write_users(users)
     return user

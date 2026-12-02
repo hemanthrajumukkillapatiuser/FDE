@@ -42,7 +42,7 @@ Unpacking tuples
 '''
 # packing tuples
 packing_tuple = (1,2,3)
-
+ 
 first, second, third = packing_tuple
 
 print(type(first), second, third)

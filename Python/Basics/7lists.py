@@ -47,7 +47,7 @@ different_data_type.insert(2, 5)
 different_data_type.append('XYX')
 
 # Extend two list 
-different_data_type.extend([1, 1,2,3])
+different_data_type.extend([1, 1,2,3]) # or we can use + to 
 
 # As in python array is heterogenous so you can append any data type ie. set, tuple dictionary 
 
@@ -86,13 +86,15 @@ print(clear_list)
 # If you want to modify list and store in different variable 
 list_comprehension = [1,2,3,4,5]
 
+result = [1, 4, 9 , 16 , 25 ]
+
 new_square_list = []
 for value in list_comprehension:
     new_square_list.append(value * value)
 
 print(new_square_list)
 
-square_list = [x * x for x in list_comprehension]
+square_list = [x + 2 for x in list_comprehension]
 print(square_list)
 
 new_comparing_element = []
@@ -128,6 +130,8 @@ print(some_list)
 Copy list 
 '''
 reference_list = [12,3,4,5,6]
+different_list = [1,4,5,6]
+reference_list.extend(different_list)
 reference_list_1 = reference_list
 reference_list_1.extend([1,2,3])
 
@@ -140,8 +144,23 @@ copy_list.append(4)
 
 print(list_example, copy_list)
 
+copy_list_1 = list(list_example)
+copy_list_2 = list_example[:]
 
 
+'''
+Available functions 
 
+append()	Adds an element at the end of the list
+clear()	Removes all the elements from the list
+copy()	Returns a copy of the list
+count()	Returns the number of elements with the specified value
+extend()	Add the elements of a list (or any iterable), to the end of the current list
+index()	Returns the index of the first element with the specified value
+insert()	Adds an element at the specified position
+pop()	Removes the element at the specified position
+remove()	Removes the item with the specified value
+reverse()	Reverses the order of the list
+sort()	Sorts the list
 
-
+'''
