@@ -8,6 +8,10 @@ width=20
 area=height*width
 print(area)
 
+example_1,eample_2,example_3=1,2,3 # this is allowed in python, but not recommended
+
+#The number of names on the left must match the number of items on the right. Otherwise you get a ValueError.
+
 print(10.04*2*5) # There is full support for floating point; operators with mixed type operands convert the integer operand to floating point
 
 
